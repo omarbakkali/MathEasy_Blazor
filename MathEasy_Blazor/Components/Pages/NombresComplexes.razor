@@ -1,0 +1,279 @@
+@page "/Algebre/NombresComplexes"
+@using System.Globalization
+@using System.Text
+@inject IJSRuntime JS
+<PageTitle>Opérations sur les nombres complexes</PageTitle>
+
+@using System.Globalization
+
+
+
+<div class="container mt-4 mb-5">
+
+    <h1 class="text-center mb-3">
+        Opérations sur les nombres complexes
+    </h1>
+
+    <p class="text-center text-muted">
+        Saisir les nombres réels a et b pour calculer z = a + ib.
+    </p>
+
+    <section class="card shadow p-4">
+        <div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">
+                        Valeur de a
+                    </label>
+
+                    <input @bind="A"
+                           type="number"
+                           step="any"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">
+                        Valeur de b
+                    </label>
+
+                    <input @bind="B"
+                           type="number"
+                           step="any"
+                           class="form-control" />
+                </div>
+
+            </div>
+
+            <button type="button" @onclick="OnPost" class="btn btn-primary w-100 mt-3">
+                Calculer les opérations
+            </button>
+
+        </div>
+    </section>
+
+    @if (IsCalculated)
+    {
+        <section class="card shadow p-4 mt-4">
+
+            <h2 class="h4 text-center text-primary">
+                Résultats
+            </h2>
+
+            <div class="alert alert-info mt-3">
+
+                <p class="mb-2">
+                    <strong>Forme algébrique :</strong>
+                    @AlgebraicForm
+                </p>
+
+                <p class="mb-2">
+                    <strong>Partie réelle :</strong>
+                    Re(z) = @RealPart
+                </p>
+
+                <p class="mb-2">
+                    <strong>Partie imaginaire :</strong>
+                    Im(z) = @ImaginaryPart
+                </p>
+
+                <p class="mb-2">
+                    <strong>Conjugué :</strong>
+                    @Conjugate
+                </p>
+
+                <p class="mb-2">
+                    <strong>Module :</strong>
+                    |z| = @Modulus
+                </p>
+
+                <p class="mb-2">
+                    <strong>Produit :</strong>
+                    z × z̄ = @Product
+                </p>
+
+                <p class="mb-2">
+                    <strong>Argument principal :</strong>
+                    @ArgumentRadians rad =
+                    @ArgumentDegrees°
+                </p>
+
+                <p class="mb-0">
+                    <strong>Forme trigonométrique :</strong>
+                    @TrigonometricForm
+                </p>
+
+            </div>
+        </section>
+
+        <section class="card shadow p-4 mt-4">
+
+            <h2 class="h4 text-center text-primary">
+                Représentation dans le plan complexe
+            </h2>
+
+            <p class="text-center text-muted mb-2">
+                Le point M représente le nombre complexe z = x + iy,
+                avec M(x, y).
+            </p>
+
+            <div class="w-100" style="max-width: 760px; margin: 0 auto;">
+
+                <canvas id="complexPlane"
+                        width="720"
+                        height="520"
+                        class="img-fluid border rounded"
+                        style="width:100%; height:auto; background:#fff;"
+                        data-real="@RealCoordinate.ToString(CultureInfo.InvariantCulture)"
+                        data-imaginary="@ImaginaryCoordinate.ToString(CultureInfo.InvariantCulture)"
+                        aria-label="Plan complexe représentant le point M, le module et l'argument">
+                </canvas>
+
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-3 mt-3">
+
+                <span style="color:#2563eb;">
+                    <strong>● Vecteur OM : z</strong>
+                </span>
+
+                <span style="color:#f97316;">
+                    <strong>● Module : |z|</strong>
+                </span>
+
+                <span style="color:#16a34a;">
+                    <strong>● Argument : θ</strong>
+                </span>
+
+                <span style="color:#dc2626;">
+                    <strong>● Point M</strong>
+                </span>
+
+            </div>
+
+            <p class="text-center mt-3 mb-0">
+                <strong>
+                    M(@RealPart ; @ImaginaryPart)
+                </strong>
+                — abscisse : Re(z), ordonnée : Im(z).
+            </p>
+
+        </section>
+    }
+
+</div>
+
+@code {
+        
+        public double A { get; set; } = 1;
+
+        
+        public double B { get; set; } = 1;
+
+        public bool IsCalculated { get; set; }
+
+        public double RealCoordinate { get; set; }
+        public double ImaginaryCoordinate { get; set; }
+
+        public string AlgebraicForm { get; set; } = "";
+        public string RealPart { get; set; } = "";
+        public string ImaginaryPart { get; set; } = "";
+        public string Conjugate { get; set; } = "";
+        public string Modulus { get; set; } = "";
+        public string Product { get; set; } = "";
+        public string ArgumentRadians { get; set; } = "";
+        public string ArgumentDegrees { get; set; } = "";
+        public string TrigonometricForm { get; set; } = "";
+
+        public void OnGet()
+        {
+        }
+
+        public void OnPost()
+        {
+            Calculate();
+        }
+
+        private void Calculate()
+        {
+            IsCalculated = true;
+
+            // z = a + ib
+            double x = A;
+            double y = B;
+
+            // Coordinates of M(x, y)
+            RealCoordinate = x;
+            ImaginaryCoordinate = y;
+
+            // Algebraic form
+            AlgebraicForm = FormatComplex(x, y);
+
+            // Real and imaginary parts
+            RealPart = Format(x);
+            ImaginaryPart = Format(y);
+
+            // Complex conjugate: z̄ = a - ib
+            Conjugate = FormatComplex(x, -y);
+
+            // Modulus: |z| = sqrt(a² + b²)
+            double modulus = Math.Sqrt(x * x + y * y);
+            Modulus = Format(modulus);
+
+            // Product: z × z̄ = a² + b²
+            Product = Format(x * x + y * y);
+
+            // Argument and trigonometric form
+            if (x == 0 && y == 0)
+            {
+                ArgumentRadians = "Undefined";
+                ArgumentDegrees = "Undefined";
+                TrigonometricForm = "Undefined (z = 0)";
+            }
+            else
+            {
+                double theta = Math.Atan2(y, x);
+                double degrees = theta * 180.0 / Math.PI;
+
+                ArgumentRadians = Format(theta);
+                ArgumentDegrees = Format(degrees);
+
+                TrigonometricForm =
+                    $"{Format(modulus)} (cos({Format(theta)}) + i sin({Format(theta)}))";
+            }
+        }
+
+        private static string Format(double value)
+        {
+            return value.ToString("0.####", CultureInfo.InvariantCulture);
+        }
+
+        private static string FormatComplex(double real, double imaginary)
+        {
+            if (imaginary == 0)
+                return Format(real);
+
+            if (real == 0)
+            {
+                if (imaginary == 1) return "i";
+                if (imaginary == -1) return "-i";
+                return Format(imaginary) + "i";
+            }
+
+            string sign = imaginary >= 0 ? " + " : " - ";
+            double absoluteImaginary = Math.Abs(imaginary);
+
+            string imaginaryText = absoluteImaginary == 1
+                ? "i"
+                : Format(absoluteImaginary) + "i";
+
+            return Format(real) + sign + imaginaryText;
+        }
+    
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (IsCalculated) await JS.InvokeVoidAsync("drawComplexPlane");
+        }
+}
